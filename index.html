@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MathLens AI" />
+  <title>MathLens AI - 스마트 수학 학습 올인원 솔루션</title>
+
+  <!-- 모바일 홈화면 설치용 인라인 앱 아이콘 (SVG Data URI) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E∑%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E∑%3C/text%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS & Google Fonts (Inter / Noto Sans KR) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* A4 시험지 전용 프린트 스타일 */
+    @media print {
+      body * { visibility: hidden; }
+      #printable-homework-sheet,
+      #printable-homework-sheet * { visibility: visible; }
+      #printable-homework-sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print { display: none !important; }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 no-print">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-lg shadow-sm">
+          ∑
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900">MathLens AI</h1>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+              원파일 앱버전
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">스캔채점 · 성적통계 · 오답노트 · 쌍둥이 · 주말25문항 프린트</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button onclick="openApiKeyModal()" id="apiKeyStatusBtn" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1">
+          <span>🔑 API키 설정</span>
+        </button>
+        <button onclick="openEasyInstallModal()" class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center gap-1">
+          <span>📲 30초 앱설치법</span>
+        </button>
+        <button onclick="openKakaoModal('report')" class="px-3 py-2 rounded-xl bg-[#FEE500] hover:bg-[#F4DC00] text-[#191919] text-xs font-extrabold flex items-center gap-1 shadow-2xs">
+          <span>💬 카톡발송</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 학년별 섹터 & 학생별 스위처 바 -->
+  <div class="bg-slate-900 text-white px-4 py-2.5 border-b border-slate-800 no-print">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <!-- 학년 섹터 -->
+      <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl w-fit" id="sectorButtons">
+        <button onclick="selectSector('elem')" data-sector="elem" class="sector-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">초등부</button>
+        <button onclick="selectSector('mid')" data-sector="mid" class="sector-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">중등부</button>
+        <button onclick="selectSector('high')" data-sector="high" class="sector-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">고등부</button>
+      </div>
+
+      <!-- 학생 목록 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="studentListContainer">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 5대 기능 탭 메뉴 -->
+  <nav class="bg-white border-b border-slate-200 px-3 no-print">
+    <div class="max-w-5xl mx-auto flex overflow-x-auto no-scrollbar gap-1" id="mainTabs">
+      <button onclick="switchTab('scan')" data-tab="scan" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap">1. 스캔 & AI채점</button>
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap">2. 성적통계 & 약점</button>
+      <button onclick="switchTab('wrongNotes')" data-tab="wrongNotes" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap" id="wrongTabLabel">3. 스마트 오답노트</button>
+      <button onclick="switchTab('twinTest')" data-tab="twinTest" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap">4. AI 쌍둥이문제</button>
+      <button onclick="switchTab('weekendHomework')" data-tab="weekendHomework" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap">5. 주말숙제(25문항·인쇄)</button>
+    </div>
+  </nav>
+
+  <!-- 메인 콘텐츠 렌더링 영역 -->
+  <main id="appContent" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+    <!-- JS로 현재 탭 화면 렌더링 -->
+  </main>
+
+  <!-- 토스트 알림창 -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden">
+    <div id="toastInner" class="px-4 py-3 rounded-xl shadow-lg bg-slate-900 text-white text-xs sm:text-sm font-bold"></div>
+  </div>
+
+  <!-- 모달 컨테이너 (초간편 설치법 / API키 / 학생등록 / 카카오톡) -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div id="modalContent" class="bg-white rounded-2xl border border-slate-200 max-w-md w-full overflow-hidden shadow-2xl"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 앱 상태 및 학년별·학생별 초기 데이터
+    // =========================================================================
+    const STORAGE_KEY_API = 'mathlens_gemini_api_key';
+    const STORAGE_KEY_STUDENTS = 'mathlens_students_v1';
+
+    const DEFAULT_STUDENTS = [
+      {
+        id: 'stu-high-1',
+        gradeSector: 'high',
+        gradeDetail: '고1',
+        name: '김민준',
+        parentPhone: '010-1234-5678',
+        statsData: [
+          { unit: '다항식', score: 92 },
+          { unit: '방정식과 부등식', score: 78 },
+          { unit: '이차함수', score: 62 },
+          { unit: '도형의 방정식', score: 85 },
+          { unit: '집합과 명제', score: 95 },
+          { unit: '함수와 그래프', score: 70 }
+        ],
+        wrongNotes: [
+          {
+            id: 'wn-101',
+            date: '2026-12-12',
+            source: '개념원리 수학(상) p.142',
+            unit: '이차함수',
+            question: '이차함수 f(x) = -x² + 2ax + 5의 최댓값을 g(a)라 할 때, -1 ≤ a ≤ 3에서 g(a)의 최댓값과 최솟값의 합을 구하시오.',
+            userAnswer: '4',
+            correctAnswer: '19',
+            weaknessTag: '제한된 범위에서의 이차함수 최대·최소',
+            explanation: 'f(x) = -(x - a)² + a² + 5 이므로 최댓값 g(a) = a² + 5 입니다. -1 ≤ a ≤ 3 에서 a=0일 때 최솟값 5, a=3일 때 최댓값 14이므로 합은 19입니다.'
+          },
+          {
+            id: 'wn-102',
+            date: '2026-12-12',
+            source: '쎈 수학(상) #684',
+            unit: '방정식과 부등식',
+            question: '이차방정식 x² - (k+2)x + k + 5 = 0 이 서로 다른 두 허근을 갖도록 하는 실수 k의 값의 범위를 구하시오.',
+            userAnswer: '-2 < k < 6',
+            correctAnswer: '-4 < k < 4',
+            weaknessTag: '판별식 D < 0 부등식 연산 실수',
+            explanation: 'D = (k+2)² - 4(k+5) < 0 ⇒ k² - 16 < 0 ⇒ -4 < k < 4 입니다.'
+          }
+        ]
+      },
+      {
+        id: 'stu-mid-1',
+        gradeSector: 'mid',
+        gradeDetail: '중3',
+        name: '박지훈',
+        parentPhone: '010-3456-7890',
+        statsData: [
+          { unit: '제곱근과 실수', score: 94 },
+          { unit: '다항식의 인수분해', score: 82 },
+          { unit: '이차방정식', score: 68 },
+          { unit: '이차함수와 그래프', score: 72 },
+          { unit: '삼각비', score: 88 },
+          { unit: '원의 성질', score: 79 }
+        ],
+        wrongNotes: [
+          {
+            id: 'wn-m1',
+            date: '2026-12-12',
+            source: '쎈 중3-1 #845',
+            unit: '이차방정식',
+            question: '이차방정식 x² - 5x + 2 = 0 의 두 근을 α, β라 할 때, α² + β² 의 값을 구하시오.',
+            userAnswer: '25',
+            correctAnswer: '21',
+            weaknessTag: '근과 계수의 관계 변형',
+            explanation: 'α + β = 5, αβ = 2 이므로 α² + β² = (α + β)² - 2αβ = 25 - 4 = 21 입니다.'
+          }
+        ]
+      },
+      {
+        id: 'stu-elem-1',
+        gradeSector: 'elem',
+        gradeDetail: '초6',
+        name: '최수아',
+        parentPhone: '010-4567-8901',
+        statsData: [
+          { unit: '분수의 나눗셈', score: 96 },
+          { unit: '소수의 나눗셈', score: 89 },
+          { unit: '비와 비율', score: 71 },
+          { unit: '원의 넓이', score: 84 },
+          { unit: '비례식과 비례배분', score: 66 },
+          { unit: '직육면체의 부피', score: 92 }
+        ],
+        wrongNotes: [
+          {
+            id: 'wn-e1',
+            date: '2026-12-12',
+            source: '디딤돌 초등수학 6-2 p.98',
+            unit: '비례식과 비례배분',
+            question: '사탕 45개를 민수와 지혜가 4 : 5 로 나누어 가지려고 합니다. 지혜가 가지게 될 사탕은 몇 개인지 구하시오.',
+            userAnswer: '20개',
+            correctAnswer: '25개',
+            weaknessTag: '비례배분 기준량 혼동',
+            explanation: '전체 9묶음 중 지혜의 몫은 5묶음이므로 45 × (5/9) = 25개입니다.'
+          }
+        ]
+      }
+    ];
+
+    let state = {
+      activeTab: 'scan',
+      selectedSector: 'high',
+      students: JSON.parse(localStorage.getItem(STORAGE_KEY_STUDENTS) || 'null') || DEFAULT_STUDENTS,
+      selectedStudentId: 'stu-high-1',
+      scannedPages: [], // [{ id, dataUrl, base64, mimeType }]
+      previewPageIndex: 0,
+      isScanning: false,
+      scanResult: null,
+      activeTwinQuiz: null,
+      twinUserInput: '',
+      twinCheckResult: null,
+      weeklyUnits: [],
+      twinQuota: 8,
+      isGeneratingHomework: false,
+      homeworkPaper: null,
+      printMode: 'student'
+    };
+
+    function saveStudents() {
+      localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(state.students));
+    }
+
+    function getCurrentStudent() {
+      const inSector = state.students.filter(s => s.gradeSector === state.selectedSector);
+      return state.students.find(s => s.id === state.selectedStudentId) || inSector[0] || state.students[0];
+    }
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      const inner = document.getElementById('toastInner');
+      inner.textContent = msg;
+      inner.className = `px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold ${
+        isError ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'
+      }`;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    // =========================================================================
+    // 2. Gemini API 호출 (저장된 키 또는 기본 런타임 키 사용)
+    // =========================================================================
+    async function callGemini(payload) {
+      const savedKey = localStorage.getItem(STORAGE_KEY_API) || "";
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${savedKey}`;
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        if (res.status === 400 || res.status === 403) {
+          throw new Error('API 키가 필요합니다. 우측 상단 [🔑 API키 설정]에서 무료 Gemini API 키를 한 번만 등록해 주세요.');
+        }
+        throw new Error(`서버 응답 오류 (${res.status})`);
+      }
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    // =========================================================================
+    // 3. 상단 바, 학년 섹터, 탭 전환 제어
+    // =========================================================================
+    function renderTopControls() {
+      const stu = getCurrentStudent();
+      state.selectedStudentId = stu.id;
+
+      // API 키 버튼 표시 갱신
+      const hasKey = Boolean(localStorage.getItem(STORAGE_KEY_API));
+      const apiBtn = document.getElementById('apiKeyStatusBtn');
+      apiBtn.innerHTML = hasKey ? '<span>🟢 API연결됨</span>' : '<span>🔑 API키 설정</span>';
+
+      // 학년 섹터 버튼 활성화
+      document.querySelectorAll('.sector-btn').forEach(btn => {
+        const active = btn.dataset.sector === state.selectedSector;
+        btn.className = `sector-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          active ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-300 hover:text-white'
+        }`;
+      });
+
+      // 학생 목록 렌더링
+      const sectorStudents = state.students.filter(s => s.gradeSector === state.selectedSector);
+      const stuContainer = document.getElementById('studentListContainer');
+      stuContainer.innerHTML = sectorStudents.map(s => {
+        const isCurrent = s.id === stu.id;
+        return `
+          <button onclick="selectStudent('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1.5 border ${
+            isCurrent ? 'bg-white text-slate-900 border-white' : 'bg-slate-800 text-slate-300 border-slate-700'
+          }">
+            <span class="px-1.5 rounded text-[10px] ${isCurrent ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-700 text-slate-300'}">${s.gradeDetail}</span>
+            <span>${s.name}</span>
+            ${s.wrongNotes.length > 0 ? `<span class="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center">${s.wrongNotes.length}</span>` : ''}
+          </button>
+        `;
+      }).join('') + `
+        <button onclick="openAddStudentModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-indigo-300 border border-dashed border-slate-600 text-xs font-bold shrink-0">
+          + 학생추가
+        </button>
+      `;
+
+      // 오답노트 탭 숫자 갱신
+      document.getElementById('wrongTabLabel').textContent = `3. 스마트 오답노트 (${stu.wrongNotes.length})`;
+
+      // 메인 탭 활성화
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `tab-btn px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap transition ${
+          active ? 'border-indigo-600 text-indigo-600 bg-indigo-50/40' : 'border-transparent text-slate-600 hover:text-slate-900'
+        }`;
+      });
+    }
+
+    function selectSector(sector) {
+      state.selectedSector = sector;
+      const first = state.students.find(s => s.gradeSector === sector);
+      if (first) state.selectedStudentId = first.id;
+      state.scannedPages = [];
+      state.previewPageIndex = 0;
+      state.scanResult = null;
+      state.activeTwinQuiz = null;
+      state.homeworkPaper = null;
+      initWeeklyUnits();
+      renderAll();
+    }
+
+    function selectStudent(id) {
+      state.selectedStudentId = id;
+      state.scannedPages = [];
+      state.previewPageIndex = 0;
+      state.scanResult = null;
+      state.activeTwinQuiz = null;
+      state.homeworkPaper = null;
+      initWeeklyUnits();
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      renderAll();
+    }
+
+    function initWeeklyUnits() {
+      const stu = getCurrentStudent();
+      state.weeklyUnits = stu.statsData.slice(0, 3).map(s => s.unit);
+      state.twinQuota = Math.min(10, Math.max(5, stu.wrongNotes.length * 3));
+    }
+
+    function renderAll() {
+      renderTopControls();
+      const stu = getCurrentStudent();
+      const container = document.getElementById('appContent');
+
+      // [TAB 1] 문제집 스캔 & AI 채점 (다중 페이지 일괄 스캔)
+      if (state.activeTab === 'scan') {
+        const currentPage = state.scannedPages[state.previewPageIndex];
+        container.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 space-y-4">
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+                <div class="flex items-center justify-between mb-3">
+                  <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                    📷 ${stu.name} (${stu.gradeDetail}) 다중 스캔
+                    ${state.scannedPages.length > 0 ? `<span class="ml-1 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-xs">${state.scannedPages.length}장</span>` : ''}
+                  </h2>
+                  <button onclick="loadSampleSheet()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                    + 샘플 페이지 추가
+                  </button>
+                </div>
+
+                <input id="multiFileInput" type="file" accept="image/*" multiple onchange="handleImageUpload(event)" class="hidden" />
+
+                <div onclick="${state.scannedPages.length === 0 ? "document.getElementById('multiFileInput').click()" : ""}"
+                  class="relative border-2 border-dashed rounded-xl overflow-hidden min-h-[250px] flex flex-col items-center justify-center ${
+                  state.scannedPages.length > 0 ? 'border-indigo-400 bg-slate-900' : 'border-slate-300 bg-slate-50 hover:border-indigo-400 cursor-pointer'
+                }">
+                  ${currentPage ? `
+                    <img src="${currentPage.dataUrl}" class="max-h-[320px] w-auto object-contain" />
+                    <span class="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-slate-950/80 text-white text-xs font-bold">
+                      ${state.previewPageIndex + 1} / ${state.scannedPages.length} 페이지
+                    </span>
+                  ` : `
+                    <div class="p-6 text-center">
+                      <div class="text-3xl mb-2">📸</div>
+                      <p class="text-sm font-bold text-slate-800">여러 장 사진 선택 또는 연속 추가</p>
+                      <p class="text-xs text-slate-500 mt-1">문제집 여러 페이지를 한 번에 선택하면 일괄 자동 채점됩니다</p>
+                    </div>
+                  `}
+                </div>
+
+                ${state.scannedPages.length > 0 ? `
+                  <div class="mt-3">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-bold text-slate-600">스캔 대기열 (${state.scannedPages.length}장)</span>
+                      <button onclick="document.getElementById('multiFileInput').click()" class="font-bold text-indigo-600">+ 사진 더 추가</button>
+                    </div>
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                      ${state.scannedPages.map((p, idx) => `
+                        <div onclick="state.previewPageIndex=${idx}; renderAll();" class="relative shrink-0 w-14 h-18 rounded-lg overflow-hidden border-2 cursor-pointer ${
+                          state.previewPageIndex === idx ? 'border-indigo-600' : 'border-slate-200 opacity-75'
+                        }">
+                          <img src="${p.dataUrl}" class="w-full h-16 object-cover" />
+                          <span class="block bg-slate-900 text-white text-[10px] font-bold text-center">${idx + 1}p</span>
+                          <button onclick="event.stopPropagation(); removeScannedPage(${idx});" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center">×</button>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <div class="mt-4 flex gap-2">
+                  <button onclick="runAiGrading()" ${state.scannedPages.length === 0 || state.isScanning ? 'disabled' : ''}
+                    class="flex-1 py-3.5 rounded-xl font-extrabold text-sm shadow-sm transition ${
+                      state.scannedPages.length === 0 || state.isScanning
+                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                        : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                    }">
+                    ${state.isScanning ? `⏳ ${state.scannedPages.length}장 일괄 AI 채점 중...` : state.scannedPages.length > 0 ? `✨ 총 ${state.scannedPages.length}장 한 번에 AI 채점하기` : '✨ AI 즉시 채점 및 약점 분석하기'}
+                  </button>
+                  ${state.scannedPages.length > 0 ? `
+                    <button onclick="state.scannedPages=[]; state.previewPageIndex=0; state.scanResult=null; renderAll();" class="px-3.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">초기화</button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              ${!state.scanResult ? `
+                <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center h-full flex flex-col items-center justify-center">
+                  <div class="text-4xl mb-3">🎯</div>
+                  <h3 class="text-base font-extrabold text-slate-900">다중 페이지 일괄 채점 대기 중</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-2 max-w-md leading-relaxed">
+                    좌측에서 문제집 사진을 <strong>여러 장 한 번에 선택</strong>하거나 <strong>[+ 샘플 페이지 추가]</strong>를 여러 번 눌러 일괄 채점 버튼을 실행하세요.
+                  </p>
+                </div>
+              ` : `
+                <div class="space-y-4">
+                  <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-5 text-white shadow-md flex items-center justify-between gap-4">
+                    <div>
+                      <span class="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">총 ${state.scannedPages.length}장 일괄 AI 채점 완료</span>
+                      <h2 class="text-lg font-extrabold mt-1.5">${state.scanResult.worksheetTitle}</h2>
+                      <p class="text-xs text-indigo-100 mt-1">${state.scanResult.overallFeedback}</p>
+                    </div>
+                    <div class="bg-white/15 rounded-2xl px-4 py-3 text-center shrink-0">
+                      <span class="text-2xl font-black">${state.scanResult.score}점</span>
+                      <span class="block text-[11px] text-indigo-100">${state.scanResult.correctCount}/${state.scanResult.totalQuestions} 정답</span>
+                    </div>
+                  </div>
+
+                  ${state.scanResult.questions.map(q => `
+                    <div class="bg-white rounded-2xl border ${q.isCorrect ? 'border-emerald-200' : 'border-rose-200'} p-5 shadow-2xs">
+                      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-1.5">
+                          <span class="px-2 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">${q.pageNumber || 1}p</span>
+                          <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${q.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${q.number}번 ${q.isCorrect ? '정답' : '오답'}
+                          </span>
+                          <span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${q.unit}</span>
+                        </div>
+                        ${!q.isCorrect ? `
+                          <button onclick="generateTwinFromTemp('${encodeURIComponent(JSON.stringify(q))}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">
+                            ✨ 쌍둥이 문제 풀기
+                          </button>
+                        ` : ''}
+                      </div>
+                      <p class="text-sm font-bold text-slate-900 bg-slate-50 p-3 rounded-xl mb-2.5">${q.questionText}</p>
+                      <div class="grid grid-cols-2 gap-2 text-xs mb-2.5">
+                        <div class="p-2.5 rounded-xl bg-slate-50">내 답안: <strong class="${q.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${q.userAnswer}</strong></div>
+                        <div class="p-2.5 rounded-xl bg-slate-50">정답: <strong class="text-slate-900">${q.correctAnswer}</strong></div>
+                      </div>
+                      <p class="text-xs text-slate-700 bg-indigo-50/50 p-3 rounded-xl leading-relaxed">💡 ${q.explanation}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      // [TAB 2] 성적 통계 & 약점 분석
+      if (state.activeTab === 'dashboard') {
+        const avg = Math.round(stu.statsData.reduce((a, b) => a + b.score, 0) / stu.statsData.length);
+        const weak = [...stu.statsData].sort((a, b) => a.score - b.score)[0];
+
+        container.innerHTML = `
+          <div class="space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📊 ${stu.name} (${stu.gradeDetail}) 성적 통계 & 약점 분석표</h2>
+                <p class="text-xs text-slate-500 mt-0.5">학부모 연락처: ${stu.parentPhone}</p>
+              </div>
+              <button onclick="openKakaoModal('report')" class="px-4 py-2.5 rounded-xl bg-[#FEE500] hover:bg-[#F4DC00] text-[#191919] text-xs font-extrabold shadow-xs">
+                💬 분석표 카톡 발송하기
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <span class="text-xs font-bold text-slate-500">종합 평균 성취도</span>
+                <div class="text-3xl font-black text-indigo-600 mt-1">${avg}점</div>
+              </div>
+              <div class="bg-white rounded-2xl border border-rose-200 p-5 bg-rose-50/30">
+                <span class="text-xs font-bold text-rose-600">최우선 보완 취약 단원</span>
+                <div class="text-xl font-black text-slate-900 mt-1">${weak.unit} <span class="text-rose-600 text-sm">(${weak.score}점)</span></div>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <span class="text-xs font-bold text-slate-500">누적 오답 클리닉</span>
+                <div class="text-3xl font-black text-slate-900 mt-1">${stu.wrongNotes.length}문항</div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <h3 class="text-sm font-extrabold text-slate-900">단원별 세부 성취도 그래프 (75점 미만 집중 보완)</h3>
+              <div class="space-y-3">
+                ${stu.statsData.map(item => `
+                  <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                      <span class="text-slate-800">${item.unit}</span>
+                      <span class="${item.score < 75 ? 'text-rose-600' : 'text-indigo-600'}">${item.score}점 ${item.score < 75 ? '⚠️ 취약' : ''}</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full rounded-full ${item.score < 75 ? 'bg-rose-500' : 'bg-indigo-600'}" style="width: ${item.score}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // [TAB 3] 스마트 오답노트
+      if (state.activeTab === 'wrongNotes') {
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">📒 ${stu.name} (${stu.gradeDetail}) 스마트 오답노트</h2>
+                <p class="text-xs text-slate-500">카톡 전송 및 AI 쌍둥이(유사) 문제 출제를 바로 실행할 수 있습니다.</p>
+              </div>
+              <button onclick="switchTab('scan')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">+ 새 문제집 스캔</button>
+            </div>
+
+            ${stu.wrongNotes.map(note => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">${note.unit}</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">#${note.weaknessTag}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="openKakaoModal('wrongNote', '${note.id}')" class="px-3 py-1.5 rounded-xl bg-[#FEE500] text-[#191919] text-xs font-extrabold">
+                      💬 오답 카톡전송
+                    </button>
+                    <button onclick="generateTwinQuestion('${note.id}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+                      ✨ 쌍둥이 문제 출제
+                    </button>
+                  </div>
+                </div>
+                <p class="text-sm font-bold text-slate-900 bg-slate-50 p-3.5 rounded-xl">${note.question}</p>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <div class="p-2.5 rounded-xl bg-rose-50 text-rose-800">내 오답: <strong class="line-through">${note.userAnswer}</strong></div>
+                  <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-800">정답: <strong>${note.correctAnswer}</strong></div>
+                </div>
+                <p class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl leading-relaxed">📌 ${note.explanation}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // [TAB 4] AI 쌍둥이 문제 훈련
+      if (state.activeTab === 'twinTest') {
+        const q = state.activeTwinQuiz;
+        container.innerHTML = !q ? `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 max-w-2xl mx-auto space-y-4">
+            <h2 class="text-lg font-extrabold text-slate-900 text-center">✨ AI 쌍둥이(유사) 문제 맞춤형 출제소</h2>
+            <p class="text-xs text-slate-500 text-center">아래 오답 문항을 선택하면 숫자와 조건이 변형된 쌍둥이 문제가 즉시 출제됩니다.</p>
+            <div class="space-y-2.5 pt-2">
+              ${stu.wrongNotes.map(note => `
+                <button onclick="generateTwinQuestion('${note.id}')" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-indigo-500 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-bold text-indigo-600 block">${note.unit} · ${note.weaknessTag}</span>
+                    <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${note.question}</p>
+                  </div>
+                  <span class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">출제하기</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : `
+          <div class="bg-white rounded-2xl border border-indigo-200 p-6 max-w-2xl mx-auto space-y-5 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <span class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">✨ ${stu.name} 맞춤 쌍둥이 문제</span>
+              <div class="flex items-center gap-2">
+                <button onclick="openKakaoModal('twinQuiz')" class="px-3 py-1.5 rounded-xl bg-[#FEE500] text-[#191919] text-xs font-extrabold">💬 쌍둥이 카톡전송</button>
+                <button onclick="state.activeTwinQuiz=null; renderAll();" class="text-xs font-bold text-slate-500">목록으로</button>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 text-base font-bold text-slate-900 leading-relaxed">
+              ${q.twinQuestionText}
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 text-xs text-amber-900">💡 <strong>힌트:</strong> ${q.hint}</div>
+            <div class="flex gap-2">
+              <input id="twinAnswerInput" type="text" value="${state.twinUserInput}" oninput="state.twinUserInput=this.value" placeholder="정답 입력"
+                class="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-sm font-bold" />
+              <button onclick="checkTwinAnswer()" class="px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-extrabold">정답 제출</button>
+            </div>
+            ${state.twinCheckResult ? `
+              <div class="p-4 rounded-xl border ${state.twinCheckResult.isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'} text-xs space-y-2">
+                <p class="font-extrabold text-sm">${state.twinCheckResult.message}</p>
+                <div class="p-3 bg-white rounded-lg text-slate-800 leading-relaxed">
+                  <strong>정답: ${q.correctAnswer}</strong><br/>${q.stepByStepSolution}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // [TAB 5] 주간 주말숙제 (25문항 출제 & A4 프린트)
+      if (state.activeTab === 'weekendHomework') {
+        const hw = state.homeworkPaper;
+        container.innerHTML = `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 no-print">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900">🖨️ ${stu.name} (${stu.gradeDetail}) 주간 주말숙제 25문항 & 인쇄</h2>
+                  <p class="text-xs text-slate-500">주간 틀린 오답의 쌍둥이 문제 + 주간 배운 범위 핵심 문제를 합쳐 총 25문항 시험지를 만들고 인쇄합니다.</p>
+                </div>
+                ${hw ? `
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="openKakaoModal('weekendHomework')" class="px-3 py-2 rounded-xl bg-[#FEE500] text-[#191919] text-xs font-extrabold">💬 숙제안내 카톡</button>
+                    <button onclick="printHomework('student')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">🖨️ 학생용 시험지 인쇄</button>
+                    <button onclick="printHomework('teacher')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">📄 정답·해설지 인쇄</button>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <div class="md:col-span-7">
+                  <span class="block text-xs font-bold text-slate-700 mb-2">1) 주간 배운 진도 범위 선택 (복수 선택)</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${stu.statsData.map(s => {
+                      const active = state.weeklyUnits.includes(s.unit);
+                      return `
+                        <button onclick="toggleWeeklyUnit('${s.unit}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                          active ? 'bg-indigo-50 border-indigo-500 text-indigo-700' : 'bg-slate-50 border-slate-200 text-slate-600'
+                        }">
+                          ${active ? '☑' : '☐'} ${s.unit}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div class="md:col-span-5 space-y-2.5">
+                  <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+                    <div class="flex justify-between font-bold mb-1">
+                      <span class="text-rose-600">오답쌍둥이 ${state.twinQuota}문항</span>
+                      <span class="text-indigo-600">진도핵심 ${25 - state.twinQuota}문항</span>
+                      <span>총 25문항</span>
+                    </div>
+                    <input type="range" min="4" max="15" value="${state.twinQuota}" oninput="state.twinQuota=Number(this.value); renderAll();" class="w-full accent-indigo-600" />
+                  </div>
+                  <button onclick="generateWeekend25()" ${state.isGeneratingHomework ? 'disabled' : ''}
+                    class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-sm">
+                    ${state.isGeneratingHomework ? '⏳ AI가 25문항 시험지 출제 중...' : '✨ 주말 숙제 25문항 자동 출제하기'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            ${hw ? `
+              <div id="printable-homework-sheet" class="bg-white rounded-2xl border border-slate-300 p-6 sm:p-10 shadow-md">
+                <div class="border-2 border-slate-900 p-4 mb-6">
+                  <div class="flex justify-between text-xs font-bold border-b border-slate-300 pb-2 mb-2">
+                    <span class="bg-slate-900 text-white px-2 py-0.5">MathLens AI 주말과제 · ${state.printMode === 'student' ? '학생용 문제지' : '정답 및 해설지'}</span>
+                    <span>출제일: ${hw.createdDate} | 총 25문항</span>
+                  </div>
+                  <h1 class="text-lg sm:text-xl font-black text-slate-900 mb-2">${hw.title}</h1>
+                  <div class="text-xs text-slate-700 flex flex-wrap gap-4 border-t border-slate-200 pt-2">
+                    <span><strong>학생:</strong> ${hw.gradeDetail} ${hw.studentName}</span>
+                    <span><strong>구성:</strong> 오답쌍둥이 ${hw.twinCount}문항 + 진도핵심 ${hw.coreCount}문항</span>
+                    <span><strong>범위:</strong> ${hw.units.join(', ')}</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+                  ${hw.questions.map(q => `
+                    <div class="print-break-inside-avoid border-b border-slate-200 pb-3">
+                      <div class="flex items-center gap-1.5 mb-1.5">
+                        <span class="text-sm font-black">${String(q.number).padStart(2, '0')}.</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${q.category === '오답쌍둥이' ? 'bg-rose-50 text-rose-700' : 'bg-indigo-50 text-indigo-700'}">${q.category}</span>
+                        <span class="text-[11px] text-slate-500">[${q.unit}]</span>
+                      </div>
+                      <p class="text-xs sm:text-sm font-semibold text-slate-900 leading-relaxed mb-2">${q.questionText}</p>
+                      ${state.printMode === 'student' ? `
+                        <div class="pt-6 text-right text-xs font-bold text-slate-400">정답 : ___________________</div>
+                      ` : `
+                        <div class="p-2.5 rounded-lg bg-slate-50 text-xs">
+                          <strong class="text-indigo-700">정답: ${q.answer}</strong><br/>
+                          <span class="text-slate-600">${q.explanation}</span>
+                        </div>
+                      `}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 5. 주요 기능 액션 함수 (다중 스캔 일괄 채점, 쌍둥이 출제, 25문항 주말숙제)
+    // =========================================================================
+    async function handleImageUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      const promises = files.map((file, i) => new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => resolve({
+          id: `pg-${Date.now()}-${i}`,
+          dataUrl: ev.target.result,
+          base64: ev.target.result.split(',')[1],
+          mimeType: file.type || 'image/png'
+        });
+        reader.readAsDataURL(file);
+      }));
+
+      const added = await Promise.all(promises);
+      const prevLen = state.scannedPages.length;
+      state.scannedPages = [...state.scannedPages, ...added];
+      state.previewPageIndex = prevLen;
+      state.scanResult = null;
+      e.target.value = '';
+      renderAll();
+      showToast(`${added.length}장의 사진이 추가되었습니다. (총 ${state.scannedPages.length}장)`);
+    }
+
+    function removeScannedPage(idx) {
+      state.scannedPages = state.scannedPages.filter((_, i) => i !== idx);
+      if (state.previewPageIndex >= state.scannedPages.length) {
+        state.previewPageIndex = Math.max(0, state.scannedPages.length - 1);
+      }
+      renderAll();
+    }
+
+    function loadSampleSheet() {
+      const stu = getCurrentStudent();
+      const pageNum = state.scannedPages.length + 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = 760;
+      canvas.height = 760;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 760, 760);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(20, 20, 720, 720);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`MathLens AI 실전 테스트 (${stu.gradeDetail} - ${stu.name}) [${pageNum}페이지]`, 45, 70);
+
+      ctx.font = 'bold 18px sans-serif';
+      if (state.selectedSector === 'elem') {
+        ctx.fillText('1. 3/4 ÷ 1/8 을 계산하시오. [단원: 분수의 나눗셈]', 45, 140);
+        ctx.fillStyle = '#2563eb'; ctx.fillText('풀이: 3/4 × 8 = 6   답: 6', 65, 180);
+        ctx.fillStyle = '#0f172a'; ctx.fillText('2. 구슬 36개를 5 : 4로 나눌 때 작은 쪽의 개수는? [단원: 비례식과 비례배분]', 45, 260);
+        ctx.fillStyle = '#2563eb'; ctx.fillText('풀이: 36 × 5/9 = 20   답: 20개', 65, 300);
+      } else if (state.selectedSector === 'mid') {
+        ctx.fillText('1. √18 + √8 을 간단히 하시오. [단원: 제곱근과 실수]', 45, 140);
+        ctx.fillStyle = '#2563eb'; ctx.fillText('풀이: 3√2 + 2√2 = 5√2   답: 5√2', 65, 180);
+        ctx.fillStyle = '#0f172a'; ctx.fillText('2. 이차방정식 x² - 7x + 12 = 0 의 두 근의 차를 구하시오. [단원: 이차방정식]', 45, 260);
+        ctx.fillStyle = '#2563eb'; ctx.fillText('풀이: 근은 3, 4 이므로 차는 7   답: 7', 65, 300);
+      } else {
+        ctx.fillText('1. 이차함수 y = x² - 6x + 11 의 최솟값을 구하시오. [단원: 이차함수]', 45, 140);
+        ctx.fillStyle = '#2563eb'; ctx.fillText('풀이: y = (x-3)² + 2 이므로 최솟값 2   답: 2', 65, 180);
+        ctx.fillStyle = '#0f172a'; ctx.fillText('2. 이차방정식 x² + 4x + k - 1 = 0 이 중근을 가질 때 k값은? [단원: 방정식과 부등식]', 45, 260);
+        ctx.fillStyle = '#2563eb'; ctx.fillText('풀이: 4 - k - 1 = 0   답: 3', 65, 300);
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+      state.scannedPages.push({
+        id: `sample-${Date.now()}-${pageNum}`,
+        dataUrl,
+        base64: dataUrl.split(',')[1],
+        mimeType: 'image/png'
+      });
+      state.previewPageIndex = state.scannedPages.length - 1;
+      state.scanResult = null;
+      renderAll();
+      showToast(`샘플 시험지 ${pageNum}페이지가 추가되었습니다! (총 ${state.scannedPages.length}장)`);
+    }
+
+    async function runAiGrading() {
+      if (state.scannedPages.length === 0) return;
+      state.isScanning = true;
+      renderAll();
+
+      try {
+        const stu = getCurrentStudent();
+        const prompt = `첨부된 총 ${state.scannedPages.length}장의 수학 문제집 이미지를 1페이지부터 순서대로 모두 분석하여 전체 문항을 한 번에 채점하세요. 반드시 아래 JSON 형식으로만 답하세요:
+{"worksheetTitle":"통합제목","totalQuestions":4,"correctCount":2,"score":50,"overallFeedback":"피드백","questions":[{"pageNumber":1,"number":1,"unit":"단원명","questionText":"문제","userAnswer":"학생답","correctAnswer":"정답","isCorrect":true,"weaknessTag":"개념태그","explanation":"해설"}]}`;
+
+        const imageParts = state.scannedPages.map(p => ({
+          inlineData: { mimeType: p.mimeType || 'image/png', data: p.base64 }
+        }));
+
+        const raw = await callGemini({
+          contents: [{
+            role: 'user',
+            parts: [{ text: prompt }, ...imageParts]
+          }],
+          generationConfig: { responseMimeType: 'application/json' }
+        });
+
+        const parsed = JSON.parse(raw);
+        state.scanResult = parsed;
+
+        const wrongs = (parsed.questions || []).filter(q => !q.isCorrect).map((q, i) => ({
+          id: `wn-${Date.now()}-${i}`,
+          date: new Date().toISOString().split('T')[0],
+          source: `${parsed.worksheetTitle} (${q.pageNumber || 1}p · ${q.number}번)`,
+          unit: q.unit,
+          question: q.questionText,
+          userAnswer: q.userAnswer,
+          correctAnswer: q.correctAnswer,
+          weaknessTag: q.weaknessTag,
+          explanation: q.explanation
+        }));
+
+        stu.wrongNotes = [...wrongs, ...stu.wrongNotes];
+        saveStudents();
+        showToast(`총 ${state.scannedPages.length}장 일괄 채점 완료! ${parsed.score}점 (오답 ${wrongs.length}문항 등록)`);
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        state.isScanning = false;
+        renderAll();
+      }
+    }
+
+    async function generateTwinQuestion(noteId) {
+      const stu = getCurrentStudent();
+      const note = stu.wrongNotes.find(n => n.id === noteId);
+      if (!note) return;
+      showToast('AI가 숫자·조건 변형 쌍둥이 문제를 출제 중입니다...');
+
+      try {
+        const prompt = `${stu.gradeDetail} 수학 오답 문제의 숫자/조건을 변형한 쌍둥이 문제 1개를 JSON으로 출제하세요:
+원본문제: ${note.question} (정답: ${note.correctAnswer})
+형식: {"twinQuestionText":"변형문제","hint":"힌트","correctAnswer":"정답","stepByStepSolution":"풀이"}`;
+
+        const raw = await callGemini({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        });
+        const twin = JSON.parse(raw);
+        state.activeTwinQuiz = { ...twin, unit: note.unit, weaknessTag: note.weaknessTag };
+        state.twinUserInput = '';
+        state.twinCheckResult = null;
+        state.activeTab = 'twinTest';
+        renderAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function generateTwinFromTemp(encodedQ) {
+      const q = JSON.parse(decodeURIComponent(encodedQ));
+      const stu = getCurrentStudent();
+      const tempId = `wn-${Date.now()}`;
+      stu.wrongNotes.unshift({
+        id: tempId,
+        date: new Date().toISOString().split('T')[0],
+        source: '스캔 채점 오답',
+        unit: q.unit,
+        question: q.questionText,
+        userAnswer: q.userAnswer,
+        correctAnswer: q.correctAnswer,
+        weaknessTag: q.weaknessTag,
+        explanation: q.explanation
+      });
+      saveStudents();
+      await generateTwinQuestion(tempId);
+    }
+
+    function checkTwinAnswer() {
+      const q = state.activeTwinQuiz;
+      if (!q || !state.twinUserInput.trim()) return;
+      const ok = state.twinUserInput.replace(/\s+/g, '') === q.correctAnswer.replace(/\s+/g, '');
+      state.twinCheckResult = {
+        isCorrect: ok,
+        message: ok ? '🎉 정답입니다! 취약 유형을 극복했습니다.' : `❌ 오답입니다. 정답은 [${q.correctAnswer}] 입니다.`
+      };
+      renderAll();
+    }
+
+    function toggleWeeklyUnit(unit) {
+      if (state.weeklyUnits.includes(unit)) {
+        state.weeklyUnits = state.weeklyUnits.filter(u => u !== unit);
+      } else {
+        state.weeklyUnits.push(unit);
+      }
+      renderAll();
+    }
+
+    async function generateWeekend25() {
+      const stu = getCurrentStudent();
+      const units = state.weeklyUnits.length ? state.weeklyUnits : stu.statsData.map(s => s.unit);
+      const twinCnt = state.twinQuota;
+      const coreCnt = 25 - twinCnt;
+
+      state.isGeneratingHomework = true;
+      renderAll();
+
+      try {
+        const prompt = `${stu.gradeDetail} 학생(${stu.name})의 주말숙제 시험지 정확히 25문항을 JSON으로 출제하세요.
+1~${twinCnt}번: '오답쌍둥이' (오답: ${stu.wrongNotes.map(w => w.question).join(' / ')})
+${twinCnt + 1}~25번: '주간진도핵심' (범위: ${units.join(', ')})
+JSON 형식: {"title":"시험지제목","questions":[{"number":1,"category":"오답쌍둥이","unit":"단원","questionText":"문제","answer":"정답","explanation":"간단해설"}]}`;
+
+        const raw = await callGemini({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        });
+
+        const parsed = JSON.parse(raw);
+        const list = (parsed.questions || []).slice(0, 25).map((item, idx) => ({
+          ...item,
+          number: idx + 1,
+          category: idx < twinCnt ? '오답쌍둥이' : '주간진도핵심'
+        }));
+
+        state.homeworkPaper = {
+          title: parsed.title || `${stu.gradeDetail} 주간 클리닉 & 진도 완성 주말숙제 (25문항)`,
+          studentName: stu.name,
+          gradeDetail: stu.gradeDetail,
+          createdDate: new Date().toISOString().split('T')[0],
+          units,
+          twinCount: twinCnt,
+          coreCount: coreCnt,
+          questions: list
+        };
+        state.printMode = 'student';
+        showToast(`주말 숙제 ${list.length}문항 출제 완료!`);
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        state.isGeneratingHomework = false;
+        renderAll();
+      }
+    }
+
+    function printHomework(mode) {
+      state.printMode = mode;
+      renderAll();
+      setTimeout(() => window.print(), 150);
+    }
+
+    // =========================================================================
+    // 6. 모달 (초간편 30초 앱 설치법 / API키 설정 / 학생추가 / 카카오톡 발송)
+    // =========================================================================
+    function openModal(html) {
+      const backdrop = document.getElementById('modalBackdrop');
+      document.getElementById('modalContent').innerHTML = html;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function openEasyInstallModal() {
+      openModal(`
+        <div class="bg-indigo-600 text-white px-5 py-4 flex justify-between items-center">
+          <h3 class="text-sm font-extrabold">📲 코딩 없이 30초 만에 스마트폰 앱 깔기</h3>
+          <button onclick="closeModal()" class="text-white/80 font-bold">✕</button>
+        </div>
+        <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+            <p class="font-extrabold text-indigo-900 mb-1">1단계: 이 HTML 파일 저장하기</p>
+            <p>우측 상단 다운로드(또는 복사 후 메모장에 <strong>index.html</strong>로 저장)로 파일 1개를 내 컴퓨터/폰에 저장합니다.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="font-extrabold text-slate-900 mb-1">2단계: 무료 드래그 사이트에 올리기 (회원가입 불필요)</p>
+            <p>브라우저에서 <strong>tiiny.host</strong> 또는 <strong>app.netlify.com/drop</strong> 에 접속해 방금 저장한 <strong>index.html</strong> 파일을 마우스로 끌어다 놓으면 즉시 앱 인터넷 주소(URL)가 생깁니다.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p class="font-extrabold text-emerald-900 mb-1">3단계: 스마트폰 바탕화면에 앱으로 설치</p>
+            <p>• <strong>갤럭시(크롬):</strong> 주소 접속 → 우측 상단 <strong>⋮</strong> → <strong>[홈 화면에 추가 / 앱 설치]</strong><br/>
+               • <strong>아이폰(사파리):</strong> 주소 접속 → 하단 <strong>공유(↑)</strong> → <strong>[홈 화면에 추가]</strong></p>
+          </div>
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold">확인했습니다</button>
+        </div>
+      `);
+    }
+
+    function openApiKeyModal() {
+      const currentKey = localStorage.getItem(STORAGE_KEY_API) || '';
+      openModal(`
+        <div class="bg-slate-900 text-white px-5 py-4 flex justify-between items-center">
+          <h3 class="text-sm font-extrabold">🔑 Google Gemini API 키 설정</h3>
+          <button onclick="closeModal()" class="text-white/80 font-bold">✕</button>
+        </div>
+        <div class="p-5 space-y-3 text-xs">
+          <p class="text-slate-600 leading-relaxed">
+            외부 배포 환경에서 AI 스캔 채점과 문제 출제를 실행하려면 Google AI Studio에서 발급받은 무료 Gemini API 키를 입력해 주세요. (브라우저 내부에만 안전하게 저장됩니다.)
+          </p>
+          <input id="apiKeyInput" type="password" value="${currentKey}" placeholder="AIzaSy..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold">닫기</button>
+            <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">저장하기</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (val) {
+        localStorage.setItem(STORAGE_KEY_API, val);
+        showToast('API 키가 저장되었습니다!');
+      } else {
+        localStorage.removeItem(STORAGE_KEY_API);
+        showToast('API 키가 초기화되었습니다.');
+      }
+      closeModal();
+      renderTopControls();
+    }
+
+    function openAddStudentModal() {
+      openModal(`
+        <div class="bg-slate-900 text-white px-5 py-4 flex justify-between items-center">
+          <h3 class="text-sm font-extrabold">👤 신규 학생 등록</h3>
+          <button onclick="closeModal()" class="text-white/80 font-bold">✕</button>
+        </div>
+        <div class="p-5 space-y-3 text-xs">
+          <div>
+            <label class="block font-bold mb-1">세부 학년</label>
+            <input id="newStuGrade" type="text" value="${state.selectedSector === 'elem' ? '초6' : state.selectedSector === 'mid' ? '중2' : '고1'}" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">학생 이름</label>
+            <input id="newStuName" type="text" placeholder="예: 정우성" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">학부모 연락처</label>
+            <input id="newStuPhone" type="text" placeholder="010-0000-0000" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold">취소</button>
+            <button onclick="confirmAddStudent()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">등록</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmAddStudent() {
+      const name = document.getElementById('newStuName').value.trim();
+      const grade = document.getElementById('newStuGrade').value.trim() || '고1';
+      const phone = document.getElementById('newStuPhone').value.trim() || '010-0000-0000';
+      if (!name) return showToast('학생 이름을 입력하세요.', true);
+
+      const newStu = {
+        id: `stu-${Date.now()}`,
+        gradeSector: state.selectedSector,
+        gradeDetail: grade,
+        name,
+        parentPhone: phone,
+        statsData: [
+          { unit: '핵심단원 1', score: 85 },
+          { unit: '핵심단원 2', score: 72 },
+          { unit: '핵심단원 3', score: 90 },
+          { unit: '핵심단원 4', score: 78 }
+        ],
+        wrongNotes: []
+      };
+      state.students.push(newStu);
+      state.selectedStudentId = newStu.id;
+      saveStudents();
+      closeModal();
+      initWeeklyUnits();
+      renderAll();
+      showToast(`${grade} ${name} 학생이 등록되었습니다.`);
+    }
+
+    function openKakaoModal(type, noteId = null) {
+      const stu = getCurrentStudent();
+      let msg = '';
+      if (type === 'report') {
+        const avg = Math.round(stu.statsData.reduce((a, b) => a + b.score, 0) / stu.statsData.length);
+        msg = `[MathLens AI 학습 분석 리포트]\n학생: ${stu.name} (${stu.gradeDetail})\n평균 성취도: ${avg}점\n누적 오답: ${stu.wrongNotes.length}문항\n\n` +
+          stu.statsData.map(s => `• ${s.unit}: ${s.score}점`).join('\n');
+      } else if (type === 'wrongNote') {
+        const note = stu.wrongNotes.find(n => n.id === noteId);
+        msg = `[MathLens AI 스마트 오답노트]\n학생: ${stu.name} (${stu.gradeDetail})\n단원: ${note.unit}\n\n[문제]\n${note.question}\n\n❌ 오답: ${note.userAnswer}\n✅ 정답: ${note.correctAnswer}\n💡 해설: ${note.explanation}`;
+      } else if (type === 'twinQuiz') {
+        const q = state.activeTwinQuiz;
+        msg = `[MathLens AI 쌍둥이 문제]\n학생: ${stu.name} (${stu.gradeDetail})\n단원: ${q.unit}\n\n[변형 문제]\n${q.twinQuestionText}\n\n💡 힌트: ${q.hint}`;
+      } else if (type === 'weekendHomework') {
+        const hw = state.homeworkPaper;
+        msg = `[MathLens AI 주말 숙제(25문항) 안내]\n학생: ${stu.name} (${stu.gradeDetail})\n구성: 오답쌍둥이 ${hw.twinCount}문항 + 진도핵심 ${hw.coreCount}문항 (총 25문항)\n범위: ${hw.units.join(', ')}`;
+      }
+
+      openModal(`
+        <div class="bg-[#FEE500] px-5 py-3.5 flex justify-between items-center text-[#191919]">
+          <h3 class="text-sm font-extrabold">💬 카카오톡 알림톡 전송 미리보기</h3>
+          <button onclick="closeModal()" class="font-bold">✕</button>
+        </div>
+        <div class="p-5 space-y-3">
+          <div class="text-xs font-bold text-slate-600">수신: ${stu.name} 학생 / 학부모 (${stu.parentPhone})</div>
+          <div class="bg-[#BACEE0] p-4 rounded-2xl max-h-[280px] overflow-y-auto">
+            <div id="kakaoMsgText" class="bg-white p-3.5 rounded-xl text-xs text-slate-800 whitespace-pre-line leading-relaxed">${msg}</div>
+          </div>
+          <button onclick="copyKakaoAndClose()" class="w-full py-3 rounded-xl bg-[#FEE500] hover:bg-[#F4DC00] text-[#191919] text-xs font-extrabold">
+            📋 메시지 복사 및 카카오톡 보내기
+          </button>
+        </div>
+      `);
+    }
+
+    function copyKakaoAndClose() {
+      const text = document.getElementById('kakaoMsgText').innerText;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      closeModal();
+      showToast('카카오톡 메시지가 복사되었습니다! 카톡 채팅창에 붙여넣기 하세요.');
+    }
+
+    // 초기 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      initWeeklyUnits();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
